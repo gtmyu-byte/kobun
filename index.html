@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1d3557">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="古文単語">
+<title>共テ古文単語ラボ</title>
+<meta name="claude:search" content="共通テストの古文で出やすい単語だけを集めた単語帳アプリ。過去の共通テストで実際に問われた語には出題年の印が付く。単語カードで覚え、4択クイズや古典本文の傍線部を解釈する共テ形式の問題で確認し、一覧で検索できる。ランク別・品詞別に絞り込め、覚えた語と苦手な語を記録する。古文単語帳、フラッシュカード、暗記アプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f141a);--ink:light-dark(#15181c,#e8ebee);--sub:light-dark(#5a636e,#9ba5b1);--line:light-dark(#e2e5e9,#27313c);--card:light-dark(#f3f5f7,#17202a);--ai:#1d3557;--aiT:light-dark(#1d3557,#9cbce4);--shu:light-dark(#c8402a,#ff7d61);--ok:light-dark(#1f5fa8,#7fb2ff);--mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--shu);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--ai);color:#fff}
+claude-header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:760px;margin:0 auto;padding:12px 16px 0;--claude-color:#fff;--claude-background:rgba(255,255,255,.14);--claude-radius:10px}
+.top h1{font:800 clamp(24px,6vw,32px)/1.05 var(--mincho);margin:0;flex:1;letter-spacing:.02em}
+.top h1 small{display:block;font:400 13px/1.4 "Zen Kaku Gothic New",sans-serif;opacity:.8;margin-top:4px;letter-spacing:0}
+.prog{max-width:760px;margin:0 auto;padding:12px 16px 0}
+.bar{height:8px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--shu);width:0;transition:width .3s}
+.prog p{margin:6px 0 0;font-size:13px;opacity:.9;display:flex;gap:14px;flex-wrap:wrap}
+.prog b{font-size:15px}
+nav{display:flex;max-width:760px;margin:10px auto 0;padding:0 8px}
+nav button{flex:1;min-height:46px;border:0;background:none;color:#fff;opacity:.72;font-weight:700;border-bottom:3px solid transparent}
+nav button[aria-current=true]{opacity:1;border-color:var(--shu)}
+</style>
+<header class="top">
+ <claude-header><h1>共テ古文単語ラボ<small>共通テスト頻出 <span id="total">276</span>語・過去問で問われた語 <span id="nky"></span>語</small></h1></claude-header>
+ <div class="prog"><div class="bar"><i id="pbar"></i></div><p><span>覚えた <b id="pk">0</b>語</span><span>S <span id="ps">0</span></span><span>A <span id="pa">0</span></span><span>B <span id="pb">0</span></span><span>苦手 <span id="pw">0</span></span></p></div>
+ <nav aria-label="モード"><button id="t-card" aria-current="true">カード</button><button id="t-quiz">クイズ</button><button id="t-list">一覧</button></nav>
+</header>
+
+<style>
+.filt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 0 4px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--bg);font-size:14px}
+.chip[aria-pressed=true]{background:var(--aiT);border-color:var(--aiT);color:var(--bg);font-weight:700}
+select.chip{padding-right:8px}
+.lbl{font-size:13px;color:var(--sub);margin-right:-2px}
+.note{font-size:13px;color:var(--sub);margin:4px 0 0}
+</style>
+<div class="wrap">
+ <div class="filt" id="filt">
+  <span class="lbl">ランク</span><button class="chip" data-rk="S" aria-pressed="true">S</button><button class="chip" data-rk="A" aria-pressed="true">A</button><button class="chip" data-rk="B" aria-pressed="true">B</button>
+  <select class="chip" id="fp" aria-label="品詞"><option value="all">品詞：すべて</option></select>
+  <select class="chip" id="fo" aria-label="対象"><option value="all">対象：すべて</option><option value="new">まだ覚えていない語</option><option value="weak">苦手な語</option><option value="gk">古今異義語</option><option value="tg">多義語</option><option value="ky">共テで問われた語</option></select>
+ </div>
+ <p class="note" id="fcount"></p>
+
+<style>
+.card{margin-top:12px;border-radius:18px;background:var(--card);border:1px solid var(--line);min-height:min(58vh,520px);display:flex;flex-direction:column}
+.face{flex:1;border:0;background:none;padding:22px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border-radius:18px}
+.hw{font:800 clamp(40px,12vw,64px)/1.1 var(--mincho)}
+.kj{font:600 18px/1.3 var(--mincho);color:var(--sub)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.bd{font-size:13px;padding:2px 10px;border-radius:12px;border:1px solid var(--line);color:var(--sub)}
+.bd.r{color:#fff;border:0;font-weight:700}.bd.ky{border-color:var(--shu);color:var(--shu);font-weight:700}
+.kyl{margin:10px 0 0;font-size:14px;line-height:1.6;color:var(--shu);font-weight:700}.r-S{background:var(--shu)}.r-A{background:#2d5a8e}.r-B{background:#6b7480}
+.tap{font-size:13px;color:var(--sub);margin-top:10px}
+.back{padding:18px 20px 20px;text-align:left;border-top:1px dashed var(--line)}
+.ms{margin:0;padding:0;list-style:none}
+.ms li{display:flex;gap:8px;font-size:18px;line-height:1.5;padding:3px 0}
+.ms li:first-child{font-weight:700;color:var(--aiT)}
+.ms span{flex:none;color:var(--shu);font-family:var(--mincho);font-weight:800}
+.tip{margin:12px 0 0;font-size:15px;color:var(--sub)}
+.ex{margin:14px 0 0;padding:12px 14px;border-left:3px solid var(--aiT);background:var(--bg);border-radius:0 10px 10px 0}
+.ex q{display:block;font:600 17px/1.75 var(--mincho);quotes:none}
+.ex u,.qx u{text-decoration:underline 2px var(--shu);text-underline-offset:5px;font-weight:800}
+.ex cite{font-style:normal;font-size:13px;color:var(--sub)}
+.ex p{margin:6px 0 0;font-size:15px}
+.ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.btn{min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;font-size:16px}
+.btn.pri{background:var(--aiT);border-color:var(--aiT);color:var(--bg)}
+.btn.no{border-color:var(--shu);color:var(--shu)}
+.btn.star[aria-pressed=true]{background:var(--shu);border-color:var(--shu);color:#fff}
+.cnt{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-top:8px}
+.cnt button{border:0;background:none;color:var(--aiT);font-size:13px;min-height:32px;text-decoration:underline}
+.empty{padding:40px 20px;text-align:center;color:var(--sub)}
+</style>
+ <section id="v-card">
+  <div class="card" id="card"></div>
+  <div class="ctl"><button class="btn no" id="c-no">まだ</button><button class="btn star" id="c-star" aria-pressed="false">苦手</button><button class="btn pri" id="c-ok">覚えた</button></div>
+  <div class="cnt"><span id="c-pos"></span><span><button id="c-prev">ひとつ戻る</button> <button id="c-shuf">シャッフル</button></span></div>
+ </section>
+
+<style>
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.modes .btn{min-height:64px;font-size:15px;line-height:1.3;padding:6px}
+.modes .btn small{display:block;font-weight:400;font-size:12px;color:var(--sub)}
+.modes .btn[aria-pressed=true]{background:var(--aiT);border-color:var(--aiT);color:var(--bg)}
+.modes .btn[aria-pressed=true] small{color:var(--bg);opacity:.85}
+.qrow{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.qbox{margin-top:14px;border-radius:18px;background:var(--card);border:1px solid var(--line);padding:20px}
+.qn{font-size:13px;color:var(--sub);display:flex;justify-content:space-between}
+.qp{font:800 clamp(30px,9vw,46px)/1.25 var(--mincho);text-align:center;margin:14px 0 6px}
+.qp.m{font:700 22px/1.5 "Zen Kaku Gothic New",sans-serif}
+.qx{font:600 19px/1.9 var(--mincho);margin:10px 0 4px}
+.qs{font-size:13px;color:var(--sub);text-align:right}
+.qq{font-size:14px;color:var(--sub);margin:4px 0 0}
+.ops{display:grid;gap:10px;margin-top:14px}
+.op{min-height:54px;text-align:left;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;line-height:1.45;display:flex;gap:10px}
+.op b{flex:none;font-family:var(--mincho);color:var(--sub)}
+.op.big{font:700 22px/1.3 var(--mincho)}
+.op.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.op.wrong{border-color:var(--shu);background:color-mix(in srgb,var(--shu) 12%,var(--bg))}
+.fb{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+.fb h3{margin:0 0 6px;font-size:18px}
+.fb h3.ok{color:var(--ok)}.fb h3.ng{color:var(--shu)}
+.score{font:800 52px/1 var(--mincho);text-align:center;margin:8px 0}
+.miss{list-style:none;padding:0;margin:10px 0 0}
+.miss li{padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.miss b{font-family:var(--mincho);font-size:18px;margin-right:8px}
+</style>
+ <section id="v-quiz" hidden>
+  <div class="modes" id="modes"><button class="btn" data-m="wm" aria-pressed="true">単語→意味<small>基本の4択</small></button><button class="btn" data-m="mw" aria-pressed="false">意味→単語<small>逆から確認</small></button><button class="btn" data-m="ex" aria-pressed="false">傍線部解釈<small>共テ形式</small></button></div>
+  <div class="qrow"><span class="lbl">問題数</span><select class="chip" id="qn" aria-label="問題数"><option>10</option><option selected>20</option><option>30</option><option value="999">全部</option></select><button class="btn pri" id="qstart" style="flex:1;min-height:46px">スタート</button></div>
+  <div id="qarea"></div>
+ </section>
+
+<style>
+.search{width:100%;min-height:48px;margin-top:12px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:16px}
+.list{margin-top:10px}
+.list details{border-top:1px solid var(--line)}
+.list summary{display:flex;align-items:baseline;gap:10px;padding:12px 4px;cursor:pointer;list-style:none}
+.list summary::-webkit-details-marker{display:none}
+.list summary b{font:800 21px/1.3 var(--mincho);flex:none}
+.list summary .s1{flex:1;font-size:15px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list summary .mk{flex:none;font-size:13px}
+.mk .k{color:var(--ok);font-weight:700}.mk .w{color:var(--shu);font-weight:700}
+.list .in{padding:0 4px 16px}
+.row2{display:flex;gap:8px;margin-top:12px}
+.row2 .btn{flex:1;min-height:44px;font-size:14px}
+.btn.on{background:var(--aiT);border-color:var(--aiT);color:var(--bg)}
+</style>
+ <section id="v-list" hidden>
+  <input class="search" id="q" type="search" placeholder="見出し語・漢字・意味で検索（例：あはれ、気の毒）" aria-label="検索">
+  <div class="list" id="list"></div>
+ </section>
+ <p class="note" id="sync">進み具合はこの端末に保存されます。</p>
+<style>
+.linkb{border:0;background:none;color:var(--aiT);text-decoration:underline;font-size:13px;min-height:36px;padding:0 4px}
+.upd{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:736px;margin:0 auto;display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 12px 10px 16px;border-radius:14px;background:var(--ai);color:#fff;box-shadow:0 6px 24px rgba(0,0,0,.25);z-index:9;font-weight:700}
+.upd .btn{min-height:44px;padding:0 16px;background:#fff;border-color:#fff;color:var(--ai)}
+</style>
+ <p class="note" id="ver" hidden>バージョン <span id="vno">―</span>　<button class="linkb" id="chk">更新を確認</button> <span id="chkmsg"></span></p>
+</div>
+<div class="upd" id="upd" hidden><span>新しい版があります</span><button class="btn" id="updgo">更新する</button></div>
+
+<script src="w1.js"></script>
+<script src="w2.js"></script>
+<script src="w3.js"></script>
+<script src="w4.js"></script>
+<script src="w5.js"></script>
+<script>
+{
+const P={形:"形容詞",形動:"形容動詞",動:"動詞",名:"名詞",副:"副詞",呼応:"呼応の副詞",連語:"連語・慣用句",敬語:"敬語"};
+const NUM="①②③④⑤";
+const W=(window.W||[]).map(e=>({...e,id:e.w+"|"+(e.k||""),t:e.t||[],ex:e.ex||[],y:e.y||[]}));
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const mark=t=>esc(t).replace(/\{(.+?)\}/,"<u>$1</u>");
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const head=e=>e.w+(e.k?"（"+e.k+"）":"");
+
+// ── 保存（この端末＋サインイン中は同期） ──
+const KEY="kyote-kobun-v1";
+let S={known:{},weak:{},upd:0};
+try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.known)S={known:r.known||{},weak:r.weak||{},upd:r.upd||0}}catch(e){}
+let ref=null,ready=false,busy=false,again=false,tm=0;
+function save(){S.upd=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(push,800);stats()}
+function push(){if(!ref||!ready)return;if(busy){again=true;return}busy=true;ref.set({known:S.known,weak:S.weak,upd:S.upd}).catch(()=>{}).finally(()=>{busy=false;if(again){again=false;push()}})}
+const setK=(id,v)=>{if(v){S.known[id]=1;delete S.weak[id]}else delete S.known[id];save()};
+const setW=(id,v)=>{if(v)S.weak[id]=1;else delete S.weak[id];save()};
+
+function stats(){
+ const k=W.filter(e=>S.known[e.id]);
+ $("total").textContent=W.length;$("nky").textContent=W.filter(e=>e.y.length).length;$("pk").textContent=k.length;
+ $("pbar").style.width=(k.length/W.length*100).toFixed(1)+"%";
+ for(const r of["S","A","B"])$("p"+r.toLowerCase()).textContent=k.filter(e=>e.rk===r).length+"/"+W.filter(e=>e.rk===r).length;
+ $("pw").textContent=W.filter(e=>S.weak[e.id]).length;
+}
+
+// ── 絞り込み ──
+const F={rk:new Set(["S","A","B"]),p:"all",o:"all"};
+$("fp").insertAdjacentHTML("beforeend",Object.entries(P).map(([k,v])=>`<option value="${k}">${v}</option>`).join(""));
+function pool(){return W.filter(e=>F.rk.has(e.rk)&&(F.p==="all"||e.p===F.p)&&(F.o==="all"||(F.o==="new"&&!S.known[e.id])||(F.o==="weak"&&S.weak[e.id])||(F.o==="gk"&&e.t.includes("古今異義"))||(F.o==="tg"&&e.t.includes("多義"))||(F.o==="ky"&&e.y.length)))}
+function onFilter(){$("fcount").textContent="この範囲："+pool().length+"語";if(view==="card")deal();if(view==="list")list();if(view==="quiz")$("qarea").innerHTML=""}
+$("filt").addEventListener("click",ev=>{const b=ev.target.closest("[data-rk]");if(!b)return;const r=b.dataset.rk;if(F.rk.has(r)&&F.rk.size>1)F.rk.delete(r);else F.rk.add(r);b.setAttribute("aria-pressed",F.rk.has(r));document.querySelectorAll("[data-rk]").forEach(x=>x.setAttribute("aria-pressed",F.rk.has(x.dataset.rk)));onFilter()});
+$("fp").onchange=e=>{F.p=e.target.value;onFilter()};
+$("fo").onchange=e=>{F.o=e.target.value;onFilter()};
+
+// ── 詳細表示（カード裏・一覧・解説で共通） ──
+function detail(e){
+ return `<ol class="ms">${e.m.map((m,i)=>`<li><span>${NUM[i]}</span>${esc(m)}</li>`).join("")}</ol>`
+ +(e.n?`<p class="tip">${esc(e.n)}</p>`:"")
+ +(e.y.length?`<p class="kyl">共テで出題：${e.y.map(y=>esc(y.e)+"試"+(y.q?"「"+esc(y.q)+"」":"")).join("、")}</p>`:"")
+ +e.ex.map(x=>`<div class="ex"><q>${mark(x.t)}</q><cite>『${esc(x.s)}』</cite><p>${esc(x.tr)}<br><span class="bd">${NUM[x.mi]}の意味</span></p></div>`).join("");
+}
+function badges(e){return `<span class="bd r r-${e.rk}">${e.rk}</span><span class="bd">${P[e.p]}${e.kg?"・"+esc(e.kg):""}</span>${e.t.map(t=>`<span class="bd">${esc(t)}</span>`).join("")}${e.y.length?`<span class="bd ky">共テ ${e.y.map(y=>esc(y.e)).join("・")}</span>`:""}`}
+
+// ── カード ──
+let deck=[],ci=0,flip=false;
+function deal(){deck=shuf(pool());ci=0;flip=false;card()}
+function card(){
+ const e=deck[ci],c=$("card");
+ ["c-no","c-ok","c-star"].forEach(i=>$(i).disabled=!e);
+ if(!e){c.innerHTML=`<div class="empty">この範囲の単語はありません。<br>上の絞り込みを変えてください。</div>`;$("c-pos").textContent="";return}
+ c.innerHTML=`<button class="face" id="face" aria-label="タップで意味を表示"><span class="badges">${badges(e)}</span><span class="hw">${esc(e.w)}</span>${e.k?`<span class="kj">${esc(e.k)}</span>`:""}${e.r?`<span class="kj">読み：${esc(e.r)}</span>`:""}<span class="tap">${flip?"":"タップで意味を見る"}</span></button>`+(flip?`<div class="back">${detail(e)}</div>`:"");
+ $("face").onclick=()=>{flip=!flip;card()};
+ $("c-star").setAttribute("aria-pressed",!!S.weak[e.id]);
+ $("c-pos").textContent=(ci+1)+" / "+deck.length+(S.known[e.id]?"　覚えた":"");
+}
+function next(){ci=(ci+1)%Math.max(deck.length,1);flip=false;card()}
+$("c-ok").onclick=()=>{const e=deck[ci];if(e){setK(e.id,1);next()}};
+$("c-no").onclick=()=>{const e=deck[ci];if(e){setK(e.id,0);next()}};
+$("c-star").onclick=()=>{const e=deck[ci];if(e){setW(e.id,!S.weak[e.id]);card()}};
+$("c-prev").onclick=()=>{if(deck.length){ci=(ci-1+deck.length)%deck.length;flip=false;card()}};
+$("c-shuf").onclick=deal;
+
+// ── クイズ：紛らわしい選択肢を避ける ──
+const atoms=s=>s.replace(/（[^）]*）/g,"").split(/[・／、]/).map(x=>x.trim()).filter(Boolean);
+function clash(a,b){
+ if(a===b||a.w===b.w)return true;
+ if(a.g.some(x=>b.g.includes(x)))return true;
+ const A=new Set(a.m.flatMap(atoms));return b.m.flatMap(atoms).some(x=>A.has(x));
+}
+function others(a,n){
+ const ok=W.filter(b=>!clash(a,b)),cand=shuf(ok.filter(b=>b.p===a.p)).concat(shuf(ok.filter(b=>b.p!==a.p))),out=[];
+ for(const b of cand){if(out.length>=n)break;if(out.every(c=>!clash(b,c)))out.push(b)}
+ return out;
+}
+let qm="wm",Q=[],qi=0,score=0,missed=[];
+function build(src){
+ if(qm==="ex"){
+  const items=src.flatMap(e=>e.ex.map(x=>({e,x})));
+  return shuf(items).slice(0,+$("qn").value).map(({e,x})=>{
+   const right=e.m[x.mi];let wrong=x.o?shuf(e.m.filter((_,i)=>i!==x.mi)).slice(0,2):[];
+   wrong=wrong.concat(others(e,6).map(b=>b.m[0])).filter((v,i,a)=>v!==right&&a.indexOf(v)===i).slice(0,3);
+   return {e,x,ans:right,ops:shuf([right,...wrong])};
+  });
+ }
+ return shuf(src).slice(0,+$("qn").value).map(e=>{
+  const os=others(e,3);
+  return qm==="wm"?{e,ans:e.m[0],ops:shuf([e.m[0],...os.map(b=>b.m[0])])}:{e,ans:e.w,ops:shuf([e.w,...os.map(b=>b.w)])};
+ });
+}
+function start(src){
+ Q=build(src||pool());qi=0;score=0;missed=[];
+ if(!Q.length){$("qarea").innerHTML=`<div class="qbox empty">${qm==="ex"?"この範囲には例文つきの単語がありません。":"この範囲の単語はありません。"}<br>絞り込みを変えてください。</div>`;return}
+ ask();
+}
+function ask(){
+ const q=Q[qi],e=q.e;
+ let p;
+ if(qm==="ex")p=`<p class="qq">傍線部の解釈として最も適当なものを選べ。</p><p class="qx">${mark(q.x.t)}</p><p class="qs">『${esc(q.x.s)}』</p>`;
+ else if(qm==="wm")p=`<p class="qp">${esc(e.w)}</p>`;
+ else p=`<p class="qq">次の意味を表す古語は？</p><p class="qp m">${esc(e.m[0])}</p>`;
+ $("qarea").innerHTML=`<div class="qbox"><div class="qn"><span>${qi+1} / ${Q.length}</span><span>正解 ${score}</span></div>${p}<div class="ops">${q.ops.map((o,i)=>`<button class="op${qm==="mw"?" big":""}" data-i="${i}"><b>${"アイウエ"[i]}</b><span>${esc(o)}</span></button>`).join("")}</div><div id="fb"></div></div>`;
+ document.querySelectorAll(".op").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
+ $("qarea").scrollIntoView({block:"nearest"});
+}
+function answer(i){
+ const q=Q[qi],ok=q.ops[i]===q.ans;
+ document.querySelectorAll(".op").forEach((b,j)=>{b.disabled=true;if(q.ops[j]===q.ans)b.classList.add("right");else if(j===i)b.classList.add("wrong")});
+ if(ok){score++;if(F.o==="weak")setW(q.e.id,0)}else{missed.push(q);setW(q.e.id,1)}
+ const e=q.e,last=qi===Q.length-1;
+ $("fb").innerHTML=`<div class="fb"><h3 class="${ok?"ok":"ng"}">${ok?"正解":"不正解（苦手に追加）"}</h3><p class="badges" style="justify-content:flex-start">${badges(e)}</p><p class="qp" style="text-align:left;font-size:28px;margin:6px 0">${esc(head(e))}</p>${detail(e)}<div class="row2"><button class="btn pri" id="nx">${last?"結果を見る":"次へ"}</button></div></div>`;
+ $("nx").onclick=()=>{if(last)result();else{qi++;ask()}};
+ $("nx").focus({preventScroll:true});
+}
+function result(){
+ const rate=Math.round(score/Q.length*100);
+ $("qarea").innerHTML=`<div class="qbox"><p class="qn"><span>結果</span><span>${Q.length}問</span></p><p class="score">${score} / ${Q.length}</p><p style="text-align:center;margin:0">正答率 ${rate}%</p>${missed.length?`<ul class="miss">${missed.map(q=>`<li><b>${esc(head(q.e))}</b>${esc(q.e.m[q.x?q.x.mi:0])}</li>`).join("")}</ul><div class="row2"><button class="btn pri" id="re">間違えた語だけもう一度</button></div>`:`<p style="text-align:center">全問正解です。</p>`}<div class="row2"><button class="btn" id="re2">同じ範囲で新しく出題</button></div></div>`;
+ if(missed.length)$("re").onclick=()=>start([...new Set(missed.map(q=>q.e))]);
+ $("re2").onclick=()=>start();
+}
+$("modes").addEventListener("click",ev=>{const b=ev.target.closest("[data-m]");if(!b)return;qm=b.dataset.m;document.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b));$("qarea").innerHTML=""});
+$("qstart").onclick=()=>start();
+
+// ── 一覧 ──
+function list(){
+ const s=$("q").value.trim();
+ const rows=pool().filter(e=>!s||[e.w,e.k||"",e.r||"",...e.m].join(" ").includes(s));
+ $("list").innerHTML=rows.length?rows.map(e=>`<details data-id="${esc(e.id)}"><summary><b>${esc(e.w)}</b><span class="s1">${esc(e.m[0])}</span><span class="mk">${S.known[e.id]?`<span class="k">覚えた</span> `:""}${S.weak[e.id]?`<span class="w">苦手</span>`:""}</span></summary><div class="in"><p class="badges" style="justify-content:flex-start;margin:0 0 8px">${badges(e)}${e.k?`<span class="bd">${esc(e.k)}</span>`:""}${e.r?`<span class="bd">読み：${esc(e.r)}</span>`:""}</p>${detail(e)}<div class="row2"><button class="btn${S.known[e.id]?" on":""}" data-k>覚えた</button><button class="btn${S.weak[e.id]?" on":""}" data-w>苦手</button></div></div></details>`).join(""):`<div class="empty">見つかりませんでした。</div>`;
+}
+$("q").addEventListener("input",list);
+$("list").addEventListener("click",ev=>{
+ const b=ev.target.closest("[data-k],[data-w]");if(!b)return;
+ const d=b.closest("details"),id=d.dataset.id;
+ if(b.hasAttribute("data-k"))setK(id,!S.known[id]);else setW(id,!S.weak[id]);
+ d.querySelector(".mk").innerHTML=(S.known[id]?`<span class="k">覚えた</span> `:"")+(S.weak[id]?`<span class="w">苦手</span>`:"");
+ d.querySelector("[data-k]").classList.toggle("on",!!S.known[id]);d.querySelector("[data-w]").classList.toggle("on",!!S.weak[id]);
+});
+addEventListener("claude:export",e=>e.detail.setRows("#list",pool().map(e=>({"見出し語":head(e),"品詞":P[e.p],"ランク":e.rk,"意味":e.m.join(" / "),"覚えた":S.known[e.id]?"○":"","苦手":S.weak[e.id]?"○":"","共テ出題":e.y.map(y=>y.e+(y.q?"「"+y.q+"」":"")).join("、")}))));
+
+// ── 画面切り替え ──
+let view="card";
+function show(v){
+ view=v;for(const x of["card","quiz","list"]){$("v-"+x).hidden=x!==v;$("t-"+x).setAttribute("aria-current",x===v)}
+ if(v==="card"&&!deck.length)deal();if(v==="list")list();
+ window.claude?.hot?.snapshot?.(()=>({v:view,qm}));
+}
+$("t-card").onclick=()=>show("card");$("t-quiz").onclick=()=>show("quiz");$("t-list").onclick=()=>show("list");
+
+function boot(d){d=d||{};if(d.qm){qm=d.qm;document.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.m===qm))}stats();onFilter();show(d.v||"card")}
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+
+// ── サインイン中は進み具合を同期 ──
+(async()=>{try{
+ if(!window.claude?.use)return;
+ const [db,u]=await Promise.all([claude.use("db"),claude.use("user")]);
+ if(!db||!u)return;const id=await u.id();if(!id)return;
+ ref=db.doc("data/users/"+id+"/progress");
+ ref.onSnapshot(snap=>{
+  const r=snap.exists?snap.data():null;
+  if(r&&(r.upd||0)>(S.upd||0)){S={known:{...r.known},weak:{...r.weak},upd:r.upd};try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}stats();if(view==="list")list();if(view==="card")card()}
+  if(!snap.metadata||!snap.metadata.fromCache){if(!ready){ready=true;$("sync").textContent="進み具合はアカウントに保存され、ほかの端末とも同期されます。"}if((S.upd||0)>((r&&r.upd)||0))push()}
+ },()=>{});
+}catch(e){}})();
+}
+</script>
+<script>
+// オフライン用の Service Worker と、新しい版のお知らせ（GitHub Pages などで動く。Claude 上では何もしない）
+{
+const $=i=>document.getElementById(i);
+const sw=navigator.serviceWorker;
+if(sw&&location.protocol!=="file:"){
+ let reg=null,want=false;
+ const ask=()=>sw.controller&&sw.controller.postMessage({type:"VERSION"});
+ const showUpd=w=>{if(!w)return;$("upd").hidden=false;$("updgo").onclick=()=>{want=true;w.postMessage({type:"SKIP_WAITING"})}};
+ sw.addEventListener("controllerchange",()=>{if(want)location.reload();else ask()});
+ sw.addEventListener("message",e=>{if(e.data&&e.data.version){$("vno").textContent=e.data.version;$("ver").hidden=false}});
+ sw.register("sw.js").then(r=>{
+  reg=r;$("ver").hidden=false;ask();
+  if(r.waiting&&sw.controller)showUpd(r.waiting);
+  r.addEventListener("updatefound",()=>{const n=r.installing;if(n)n.addEventListener("statechange",()=>{if(n.state==="installed"&&sw.controller)showUpd(n)})});
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})});
+ }).catch(()=>{});
+ $("chk").onclick=async()=>{
+  if(!reg)return;if(!navigator.onLine){$("chkmsg").textContent="オフラインなので確認できません";return}$("chkmsg").textContent="確認中…";
+  try{await reg.update();$("chkmsg").textContent=(reg.installing||reg.waiting)?"新しい版があります":"最新です";if(reg.waiting)showUpd(reg.waiting)}
+  catch(e){$("chkmsg").textContent="オフラインなので確認できません"}
+ };
+}
+}
+</script>
+</body>
+</html>
