@@ -1,12 +1,12 @@
 // 共テ古文単語ラボ：オフラインで開くための Service Worker
 // 更新のしかた：ファイルを差し替えたら、下の VERSION の数字を 1 つ上げてアップロードする。
 // （例 "1.0.0" → "1.0.1"）すると、次にアプリを開いたとき「新しい版があります」と出る。
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const CACHE = "kobun-" + VERSION;
 const FONT_CACHE = "kobunfonts-1";
 const ASSETS = [
   "./", "index.html",
-  "w1.js", "w2.js", "w3.js", "w4.js", "w5.js",
+  "words.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"
 ];
 
