@@ -301,11 +301,8 @@ function others(a,n){
 let qm="wm",Q=[],qi=0,score=0,missed=[];
 function build(list){
  const n=+$("qn").value;
- if(qm==="ex")return shuf(list.flatMap(e=>e.ex.map(x=>({e,x})))).slice(0,n).map(({e,x})=>{
-  const ans=e.m[x.mi],ops=[ans,...(x.o?shuf(e.m.filter((_,i)=>i!==x.mi)).slice(0,2):[])];
-  for(const b of others(e,6)){if(ops.length>=4)break;if(!ops.includes(b.m[0]))ops.push(b.m[0])}
-  return {e,x,ans,ops:shuf(ops)};
- });
+ // 傍線部解釈は、文に入れても通じるように1問ずつ書いた選択肢（a が正解、d が誤答）を使う
+ if(qm==="ex")return shuf(list.flatMap(e=>e.ex.map(x=>({e,x})))).slice(0,n).map(({e,x})=>({e,x,ans:x.a,ops:shuf([x.a,...x.d])}));
  return shuf(list).slice(0,n).map(e=>{
   const os=others(e,3);
   return qm==="wm"?{e,ans:e.m[0],ops:shuf([e.m[0],...os.map(b=>b.m[0])])}:{e,ans:e.w,ops:shuf([e.w,...os.map(b=>b.w)])};
@@ -316,13 +313,15 @@ function start(list){
  if(!Q.length){$("qarea").innerHTML=`<div class="qbox empty">この範囲の単語はありません。<br>絞り込みを変えてください。</div>`;return}
  ask();
 }
+// 問題文の傍線は、u があればその範囲に引く
+const line=x=>x.u?x.t.replace(/[{}]/g,"").replace(x.u,"{"+x.u+"}"):x.t;
 function ask(){
  const q=Q[qi],e=q.e;
  let p;
- if(qm==="ex")p=`<p class="qq">傍線部の解釈として最も適当なものを選べ。</p><p class="qx">${mark(q.x.t)}</p><p class="qs">${esc(src(q.x.s))}</p>`;
+ if(qm==="ex")p=`<p class="qq">傍線部の解釈として最も適当なものを、①〜④から一つ選べ。</p><p class="qx">${mark(line(q.x))}</p><p class="qs">${esc(src(q.x.s))}</p>`;
  else if(qm==="wm")p=`<p class="qp">${esc(e.w).replace(/・/g,"・<wbr>")}</p>`;
  else p=`<p class="qq">次の意味を表す古語は？</p><p class="qp m">${esc(e.m[0])}</p>`;
- $("qarea").innerHTML=`<div class="qbox"><div class="qn"><span>${qi+1} / ${Q.length}</span><span>正解 ${score}</span></div>${p}<div class="ops">${q.ops.map((o,i)=>`<button class="op${qm==="mw"?" big":""}" data-i="${i}"><b>${"アイウエ"[i]}</b><span>${esc(o)}</span></button>`).join("")}</div><div id="fb"></div></div><div class="nxw" id="nxw" hidden><button class="btn pri" id="nx">次へ</button></div>`;
+ $("qarea").innerHTML=`<div class="qbox"><div class="qn"><span>${qi+1} / ${Q.length}</span><span>正解 ${score}</span></div>${p}<div class="ops">${q.ops.map((o,i)=>`<button class="op${qm==="mw"?" big":""}" data-i="${i}"><b>${(qm==="ex"?NUM:"アイウエ")[i]}</b><span>${esc(o)}</span></button>`).join("")}</div><div id="fb"></div></div><div class="nxw" id="nxw" hidden><button class="btn pri" id="nx">次へ</button></div>`;
  document.querySelectorAll(".op").forEach(b=>b.onclick=()=>answer(+b.dataset.i));
  scrollTo(0,Math.max(0,$("qarea").getBoundingClientRect().top+scrollY-8));
 }
